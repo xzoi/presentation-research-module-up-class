@@ -1,0 +1,758 @@
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+} from "recharts";
+import {
+  Cpu,
+  Sparkles,
+  LineChart,
+  ShieldCheck,
+  GraduationCap,
+  Factory,
+  BriefcaseBusiness,
+  Lightbulb,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+} from "lucide-react";
+
+// Neon / glassmorphism palette (to match the provided UI)
+const ACCENT = "#D946EF"; // fuchsia
+const ACCENT_2 = "#A855F7"; // violet
+
+// Chart colors (high contrast)
+const CHART_A = "#22D3EE"; // cyan
+const CHART_B = "#FBBF24"; // amber
+const CHART_C = "#34D399"; // emerald
+const BG = "#07030a"; // deep dark
+
+
+function classNames(...xs) {
+  return xs.filter(Boolean).join(" ");
+}
+
+function NeonWaves({ side = "left" }) {
+  const transform = side === "right" ? "scaleX(-1)" : "none";
+  return (
+    <svg
+      aria-hidden
+      className={classNames(
+        "absolute top-0 h-full w-[520px] opacity-70",
+        side === "left" ? "left-0" : "right-0"
+      )}
+      style={{ transform }}
+      viewBox="0 0 520 900"
+      fill="none"
+    >
+      {Array.from({ length: 18 }).map((_, i) => {
+        const x0 = 40 + i * 14;
+        const a = 260 + i * 8;
+        const b = 520 - i * 6;
+        return (
+          <path
+            key={i}
+            d={`M ${x0} 0 C ${a} 160, ${b} 320, ${x0} 480 C ${x0} 640, ${a} 760, ${b} 900`}
+            stroke={ACCENT}
+            strokeOpacity={0.55 - i * 0.02}
+            strokeWidth={i % 3 === 0 ? 2 : 1.2}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function Glow() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0"
+      style={{
+        background:
+          "radial-gradient(900px 600px at 85% 20%, rgba(217,70,239,0.22), rgba(0,0,0,0) 60%), radial-gradient(800px 500px at 20% 75%, rgba(168,85,247,0.14), rgba(0,0,0,0) 55%)",
+      }}
+    />
+  );
+}
+
+function Pill({ children }) {
+  return (
+    <span
+      className="inline-flex items-center rounded-full px-4 py-2 text-sm font-medium"
+      style={{
+        background: "rgba(217,70,239,0.18)",
+        border: "1px solid rgba(217,70,239,0.35)",
+        color: "#fff",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function GlassCard({ className, title, number, icon: Icon, children, accent = false }) {
+  return (
+    <motion.div
+      whileHover={{ y: -2 }}
+      transition={{ type: "spring", stiffness: 260, damping: 22 }}
+      className={classNames("rounded-3xl p-6", "backdrop-blur-md", className)}
+      style={{
+        background: accent ? "rgba(217,70,239,0.24)" : "rgba(255,255,255,0.06)",
+        border: accent
+          ? "1px solid rgba(217,70,239,0.55)"
+          : "1px solid rgba(255,255,255,0.14)",
+        boxShadow: "0 30px 70px rgba(0,0,0,0.35)",
+      }}
+    >
+      <div className="flex items-start gap-4">
+        {Icon ? (
+          <div
+            className="grid h-14 w-14 place-items-center rounded-2xl"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <Icon size={22} color="#fff" />
+          </div>
+        ) : null}
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-3">
+            {number ? (
+              <div className="text-2xl font-semibold text-white/90">{number}</div>
+            ) : null}
+            {title ? (
+              <div className="text-lg font-semibold text-white">{title}</div>
+            ) : null}
+          </div>
+          <div className="mt-2 text-sm leading-relaxed text-white/70">{children}</div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function SectionShell({ kicker, title, subtitle, children, rightWaves = false }) {
+  const [a, b] = title.split("::");
+  const headA = b ? a : title;
+  const headB = b || "";
+
+  return (
+    <div className="relative mx-auto flex h-full max-w-6xl flex-col px-6 py-14">
+      <Glow />
+      <NeonWaves side={rightWaves ? "right" : "left"} />
+      <div className="relative">
+        {kicker ? (
+          <div className="mb-4">
+            <Pill>{kicker}</Pill>
+          </div>
+        ) : null}
+
+        <h1 className="text-balance text-5xl font-semibold leading-[1.05] tracking-tight text-white md:text-6xl">
+          {headA} {headB ? (
+            <span style={{ color: ACCENT }} className="font-semibold">
+              {headB}
+            </span>
+          ) : null}
+        </h1>
+
+        {subtitle ? (
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/70 md:text-lg">
+            {subtitle}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="relative mt-10 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function DotNav({ count, index, onJump }) {
+  return (
+    <div className="fixed right-5 top-1/2 z-50 -translate-y-1/2">
+      <div
+        className="flex flex-col gap-3 rounded-full p-3"
+        style={{
+          background: "rgba(255,255,255,0.06)",
+          border: "1px solid rgba(255,255,255,0.12)",
+          backdropFilter: "blur(10px)",
+        }}
+      >
+        {Array.from({ length: count }).map((_, i) => (
+          <button
+            key={i}
+            onClick={() => onJump(i)}
+            className="h-2.5 w-2.5 rounded-full transition"
+            style={{
+              background: i === index ? ACCENT : "rgba(255,255,255,0.35)",
+              boxShadow: i === index ? `0 0 0 6px rgba(37,99,235,0.16)` : "none",
+            }}
+            aria-label={`Go to section ${i + 1}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TopBar({ index, total, onPrev, onNext }) {
+  return (
+    <div className="fixed left-0 right-0 top-0 z-50">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="flex items-center gap-3">
+          <div
+            className="grid h-10 w-10 place-items-center rounded-2xl"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+              backdropFilter: "blur(10px)",
+            }}
+          >
+            <Sparkles size={18} color="#fff" />
+          </div>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold text-white">STEM × Automation</div>
+            <div className="text-xs text-white/55">Interactive presentation</div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="hidden text-xs text-white/60 md:block">
+            Slide {index + 1} / {total}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onPrev}
+              className="grid h-10 w-10 place-items-center rounded-2xl"
+              style={{
+                background: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                backdropFilter: "blur(10px)",
+              }}
+              aria-label="Previous"
+            >
+              <ArrowLeft size={18} color="#fff" />
+            </button>
+            <button
+              onClick={onNext}
+              className="grid h-10 w-10 place-items-center rounded-2xl"
+              style={{
+                background: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                backdropFilter: "blur(10px)",
+              }}
+              aria-label="Next"
+            >
+              <ArrowRight size={18} color="#fff" />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div
+        className="h-px w-full"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(37,99,235,0.22), rgba(255,255,255,0.10))",
+        }}
+      />
+    </div>
+  );
+}
+
+function ChartCard({ title, subtitle, children }) {
+  return (
+    <div
+      className="h-full rounded-3xl p-6 backdrop-blur-md"
+      style={{
+        background: "rgba(255,255,255,0.06)",
+        border: "1px solid rgba(255,255,255,0.14)",
+        boxShadow: "0 30px 70px rgba(0,0,0,0.35)",
+      }}
+    >
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <div className="text-lg font-semibold text-white">{title}</div>
+          {subtitle ? <div className="mt-1 text-sm text-white/60">{subtitle}</div> : null}
+        </div>
+        <div className="text-xs text-white/55">n = 180</div>
+      </div>
+      <div className="mt-5 h-[320px]">{children}</div>
+    </div>
+  );
+}
+
+function TooltipBox({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div
+      className="rounded-2xl px-4 py-3 text-sm"
+      style={{
+        background: "rgba(11,18,32,0.95)",
+        border: "1px solid rgba(255,255,255,0.14)",
+        backdropFilter: "blur(10px)",
+      }}
+    >
+      <div className="font-semibold text-white">{label}</div>
+      <div className="mt-1 text-white/75">{payload[0].value}</div>
+    </div>
+  );
+}
+
+const slides = [
+  // Keep the slide styling consistent with the provided UI
+
+  {
+    kicker: "Research Presentation",
+    rightWaves: false,
+    title: "STEM for Innovation :: & Automation",
+    subtitle:
+      "A survey-based study on STEM perceptions, skills readiness, barriers, and automation trends (AI/robotics) for 2026–2030.",
+    render: () => (
+      <div className="grid h-full grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <div
+            className="rounded-3xl p-7"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.14)",
+              boxShadow: "0 30px 70px rgba(0,0,0,0.35)",
+            }}
+          >
+            <div className="text-sm font-semibold" style={{ color: ACCENT }}>
+              Overview
+            </div>
+            <div className="mt-3 text-white/70 leading-relaxed">
+              Core focus: how young people perceive workforce change driven by automation, which STEM fields attract the most interest, and what blocks upskilling.
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Pill>AI & Automation</Pill>
+              <Pill>STEM Education</Pill>
+              <Pill>Workforce 2026–2030</Pill>
+            </div>
+          </div>
+        </div>
+        <div className="md:col-span-5">
+          <div className="grid gap-4">
+            <GlassCard number="01" title="Automation" icon={Cpu}>
+              AI automates repetitive work, shifting demand toward problem-solving, engineering, and data skills.
+            </GlassCard>
+            <GlassCard number="02" title="Productivity" icon={LineChart}>
+              Productivity rises when people use AI to make faster, more accurate decisions.
+            </GlassCard>
+            <GlassCard number="03" title="Ethics & Safety" icon={ShieldCheck} accent>
+              Responsible AI becomes a priority: privacy, fairness, transparency, and security.
+            </GlassCard>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    kicker: "Background",
+    rightWaves: true,
+    title: "Why this :: matters",
+    subtitle:
+      "Automation is not hype. It’s structural change. STEM is the foundation for adaptation and innovation.",
+    render: () => (
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <div
+            className="rounded-3xl p-7"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.14)",
+            }}
+          >
+            <div className="text-sm font-semibold" style={{ color: ACCENT }}>
+              Problem statement
+            </div>
+            <div className="mt-3 text-white/70 leading-relaxed">
+              Many people know AI will reshape jobs, but skills readiness often lags due to access, cost, and lack of mentoring.
+            </div>
+            <div className="mt-6 grid gap-3">
+              <GlassCard title="Objective" icon={Lightbulb}>
+                Measure perceived importance of STEM, expected automation impact, skills readiness, and the most plausible support strategies.
+              </GlassCard>
+              <GlassCard title="Method" icon={GraduationCap}>
+                10-question survey (Likert + multiple choice), respondents n = 180.
+              </GlassCard>
+            </div>
+          </div>
+        </div>
+        <div className="md:col-span-7">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <GlassCard number="01" title="Perception" icon={Sparkles}>
+              Is STEM seen as the key to innovation?
+            </GlassCard>
+            <GlassCard number="02" title="Readiness" icon={BriefcaseBusiness}>
+              How ready are skills for automation?
+            </GlassCard>
+            <GlassCard number="03" title="Interest" icon={Cpu}>
+              Which STEM field is most attractive?
+            </GlassCard>
+            <GlassCard number="04" title="Barriers" icon={Factory} accent>
+              What most blocks upskilling?
+            </GlassCard>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    kicker: "Results",
+    rightWaves: false,
+    title: "Likert Scores :: (Mean)",
+    subtitle: "Key perceptions summary. Scale 1–5: higher means stronger agreement.",
+    render: () => {
+      const data = [
+        { k: "STEM matters", v: 4.38 },
+        { k: "Automation impact", v: 4.13 },
+        { k: "Willing to upskill", v: 4.08 },
+        { k: "AI ethics matter", v: 3.95 },
+        { k: "Skills readiness", v: 3.73 },
+      ];
+      return (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <ChartCard title="Core Perceptions" subtitle="Average Likert score">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
+                  <XAxis
+                    dataKey="k"
+                    tick={{ fill: "rgba(255,255,255,0.70)", fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 5]}
+                    tick={{ fill: "rgba(255,255,255,0.55)", fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip content={<TooltipBox />} cursor={{ fill: "rgba(217,70,239,0.10)" }} />
+                  <Bar dataKey="v" radius={[14, 14, 6, 6]} fill={CHART_A} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+          <div className="md:col-span-5">
+            <div className="grid gap-4">
+              <GlassCard title="Insight" icon={Sparkles} accent>
+                Awareness is high, but <span className="text-white">skills readiness</span> is the lowest. That signals a gap between mindset and capability.
+              </GlassCard>
+              <GlassCard title="Interpretation" icon={BriefcaseBusiness}>
+                Many respondents are motivated to upskill, but practical learning access and support systems are the bottlenecks.
+              </GlassCard>
+              <GlassCard title="Implication" icon={GraduationCap}>
+                Education programs should prioritize practice, projects, lab access, and mentoring, not theory-only content.
+              </GlassCard>
+            </div>
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    kicker: "Results",
+    rightWaves: true,
+    title: "Most Attractive :: Fields",
+    subtitle:
+      "AI/Data leads, followed by robotics and cybersecurity. Useful signals for curriculum and project programs.",
+    render: () => {
+      const data = [
+        { k: "AI/Data", v: 27.2 },
+        { k: "Robotics", v: 16.1 },
+        { k: "Cybersecurity", v: 16.1 },
+        { k: "Energy/Climate", v: 12.8 },
+        { k: "Biotech", v: 11.7 },
+        { k: "Aerospace", v: 9.0 },
+      ];
+      return (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <ChartCard title="STEM Field Interest" subtitle="Share of respondents’ choices (%)">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.08)" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    tick={{ fill: "rgba(255,255,255,0.55)", fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="k"
+                    tick={{ fill: "rgba(255,255,255,0.70)", fontSize: 12 }}
+                    width={130}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip content={<TooltipBox />} cursor={{ fill: "rgba(168,85,247,0.10)" }} />
+                  <Bar dataKey="v" radius={[14, 14, 14, 14]} fill={CHART_B} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+          <div className="md:col-span-5">
+            <div className="grid gap-4">
+              <GlassCard number="01" title="AI/Data" icon={Cpu} accent>
+                Top choice because it’s used across industries: business, healthcare, education, and manufacturing.
+              </GlassCard>
+              <GlassCard number="02" title="Robotics" icon={Factory}>
+                Directly tied to industrial automation and engineering needs for intelligent systems.
+              </GlassCard>
+              <GlassCard number="03" title="Cybersecurity" icon={ShieldCheck}>
+                Rising importance because AI accelerates both attacks and defenses.
+              </GlassCard>
+            </div>
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    kicker: "Results",
+    rightWaves: false,
+    title: "Top :: Barriers",
+    subtitle: "The issue isn’t motivation. It’s resources: cost, lab access, and mentors.",
+    render: () => {
+      const data = [
+        { k: "Cost", v: 21.1 },
+        { k: "Lab access", v: 20.0 },
+        { k: "Mentorship", v: 16.7 },
+        { k: "Curriculum", v: 16.1 },
+        { k: "Time", v: 16.1 },
+      ];
+      return (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <ChartCard title="Barriers" subtitle="Most frequently selected barriers (%)">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.08)" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    tick={{ fill: "rgba(255,255,255,0.55)", fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="k"
+                    tick={{ fill: "rgba(255,255,255,0.70)", fontSize: 12 }}
+                    width={120}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip content={<TooltipBox />} cursor={{ fill: "rgba(217,70,239,0.10)" }} />
+                  <Bar dataKey="v" radius={[14, 14, 14, 14]} fill={CHART_C} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+          <div className="md:col-span-5">
+            <div className="grid gap-4">
+              <GlassCard title="So what?" icon={Lightbulb} accent>
+                If access and cost aren’t fixed, the skills-readiness gap will widen even with high awareness.
+              </GlassCard>
+              <GlassCard title="Practical fix" icon={GraduationCap}>
+                Makerspaces, shared labs, device lending, and recurring mentoring beat one-off seminars.
+              </GlassCard>
+              <GlassCard title="Quick action" icon={BriefcaseBusiness}>
+                Industry collaboration: internships, real projects, and challenges based on real problems.
+              </GlassCard>
+            </div>
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    kicker: "Wrap-up",
+    rightWaves: true,
+    title: "Conclusion :: & Forecast",
+    subtitle: "A concise synthesis and forward-looking outlook for 2026–2030.",
+    render: () => (
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <div
+            className="rounded-3xl p-7"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.14)",
+            }}
+          >
+            <div className="text-sm font-semibold" style={{ color: ACCENT }}>
+              Conclusion
+            </div>
+            <ul className="mt-4 space-y-3 text-white/75">
+              <li className="flex gap-3">
+                <span className="mt-1 h-2 w-2 rounded-full" style={{ background: ACCENT }} />
+                STEM is widely seen as essential for innovation.
+              </li>
+              <li className="flex gap-3">
+                <span className="mt-1 h-2 w-2 rounded-full" style={{ background: ACCENT }} />
+                Automation is expected to reshape work within 5–10 years.
+              </li>
+              <li className="flex gap-3">
+                <span className="mt-1 h-2 w-2 rounded-full" style={{ background: ACCENT }} />
+                Top barriers: cost, lab access, and lack of mentors.
+              </li>
+            </ul>
+            <div className="mt-6 text-sm text-white/60">
+              Bottom line: mindset is ready, support systems aren’t.
+            </div>
+          </div>
+        </div>
+        <div className="md:col-span-7">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <GlassCard title="2026" icon={Cpu}>
+              AI/data skills become baseline across majors.
+            </GlassCard>
+            <GlassCard title="2028" icon={ShieldCheck}>
+              AI ethics, privacy, and security become mandatory.
+            </GlassCard>
+            <GlassCard title="2030" icon={Factory} accent>
+              Industry-education collaboration becomes the standard to close the skills gap.
+            </GlassCard>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <GlassCard title="Recommendations" icon={GraduationCap}>
+              Project-based learning, lab/device access, mentoring, and industry internships.
+            </GlassCard>
+            <GlassCard title="Takeaway" icon={Sparkles} accent>
+              The best investment: help people build by doing, not just understand.
+            </GlassCard>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    kicker: "References",
+    rightWaves: true,
+    title: "References",
+    subtitle: "Key academic and institutional sources supporting the analysis.",
+    render: () => (
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="md:col-span-12">
+          <div
+            className="rounded-2xl p-7"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div className="mb-4 flex items-center gap-2 text-white/85">
+              <BookOpen size={18} />
+              <div className="text-sm font-semibold">APA 7 (selected)</div>
+            </div>
+            <ul className="space-y-4 text-sm text-white/75 leading-relaxed">
+              <li>
+                Autor, D. H. (2015). Why are there still so many jobs? The history and future of workplace automation. <i>Journal of Economic Perspectives, 29</i>(3), 3–30. https://doi.org/10.1257/jep.29.3.3
+              </li>
+              <li>
+                Brynjolfsson, E., & McAfee, A. (2014). <i>The second machine age: Work, progress, and prosperity in a time of brilliant technologies</i>. W. W. Norton & Company.
+              </li>
+              <li>
+                Organisation for Economic Co-operation and Development. (2021). <i>Science, technology and innovation outlook 2021</i>. OECD Publishing.
+              </li>
+              <li>
+                UNESCO. (2022). <i>Reimagining our futures together: A new social contract for education</i>. UNESCO.
+              </li>
+              <li>
+                World Economic Forum. (2023). <i>The future of jobs report 2023</i>. World Economic Forum.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+];
+
+export default function PresentationWebsite() {
+  const total = slides.length;
+  const [index, setIndex] = useState(0);
+
+  const clamp = (v) => Math.max(0, Math.min(total - 1, v));
+  const go = (i) => setIndex(clamp(i));
+  const next = () => setIndex((v) => clamp(v + 1));
+  const prev = () => setIndex((v) => clamp(v - 1));
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown") next();
+      if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
+      if (e.key === "Home") go(0);
+      if (e.key === "End") go(total - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total]);
+
+  useEffect(() => {
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) < 25) return;
+      if (e.deltaY > 0) next();
+      else prev();
+    };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => window.removeEventListener("wheel", onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const slide = slides[index];
+
+  return (
+    <div className="min-h-screen" style={{ background: BG }}>
+      <TopBar index={index} total={total} onPrev={prev} onNext={next} />
+      <DotNav count={total} index={index} onJump={go} />
+
+      <div className="relative pt-20">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={index}
+            initial={{ opacity: 0, y: 12, scale: 0.995 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.995 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="min-h-[calc(100vh-80px)]"
+          >
+            <SectionShell kicker={slide.kicker} title={slide.title} subtitle={slide.subtitle} rightWaves={!!slide.rightWaves}>
+              {slide.render()}
+            </SectionShell>
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="mx-auto max-w-6xl px-6 pb-10">
+          <div
+            className="flex flex-col items-center justify-between gap-3 rounded-3xl px-5 py-4 text-xs text-white/55 md:flex-row"
+            style={{
+              background: "rgba(255,255,255,0.05)",
+              border: "1px solid rgba(255,255,255,0.10)",
+              backdropFilter: "blur(10px)",
+            }}
+          >
+            <div>
+              Navigation: <span className="text-white/70">Scroll</span> or <span className="text-white/70">← →</span>.
+              <span className="ml-2">Use Home/End to jump.</span>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
